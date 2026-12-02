@@ -1,61 +1,78 @@
 import { Component } from 'react'
-import { Container, Row, Col, Card, Button } from 'react-bootstrap'
+import { Container, Row } from 'react-bootstrap'
 import fantasy from '../Data/fantasy.json'
+import SingleBook from './SingleBook'
+import FilterBar from './FilterBar'
 
 class AllTheBooks extends Component {
   state = {
-    books: fantasy,
+    searchQuery: '',
+    maxPrice: 'all',
+    sortBy: 'none',
   }
 
-  sortByTitle = () => {
-    const sorted = [...this.state.books].sort((a, b) =>
-      a.title.localeCompare(b.title)
+  handleSearchChange = (value) => {
+    this.setState({ searchQuery: value })
+  }
+
+  handlePriceChange = (value) => {
+    this.setState({ maxPrice: value })
+  }
+
+  handleSortChange = (value) => {
+    this.setState({ sortBy: value })
+  }
+
+  getVisibleBooks = () => {
+    const { searchQuery, maxPrice, sortBy } = this.state
+
+    // 1. filtro per titolo
+    let result = fantasy.filter((book) =>
+      book.title.toLowerCase().includes(searchQuery.toLowerCase().trim())
     )
-    this.setState({ books: sorted })
-  }
 
-  sortByPriceAsc = () => {
-    const sorted = [...this.state.books].sort((a, b) => a.price - b.price)
-    this.setState({ books: sorted })
-  }
+    // 2. filtro per prezzo
+    if (maxPrice !== 'all') {
+      result = result.filter((book) => book.price <= Number(maxPrice))
+    }
 
-  sortByPriceDesc = () => {
-    const sorted = [...this.state.books].sort((a, b) => b.price - a.price)
-    this.setState({ books: sorted })
+    // 3. ordinamento
+    if (sortBy === 'title') {
+      result.sort((a, b) => a.title.localeCompare(b.title))
+    } else if (sortBy === 'priceAsc') {
+      result.sort((a, b) => a.price - b.price)
+    } else if (sortBy === 'priceDesc') {
+      result.sort((a, b) => b.price - a.price)
+    }
+
+    return result
   }
 
   render() {
+    const books = this.getVisibleBooks()
+
     return (
       <Container>
-        <div className="d-flex justify-content-center gap-2 mb-4">
-          <Button variant="dark" onClick={this.sortByTitle}>
-            Titolo
-          </Button>
-          <Button variant="dark" onClick={this.sortByPriceAsc}>
-            Prezzo ↑
-          </Button>
-          <Button variant="dark" onClick={this.sortByPriceDesc}>
-            Prezzo ↓
-          </Button>
-        </div>
+        <FilterBar
+          searchQuery={this.state.searchQuery}
+          maxPrice={this.state.maxPrice}
+          sortBy={this.state.sortBy}
+          onSearchChange={this.handleSearchChange}
+          onPriceChange={this.handlePriceChange}
+          onSortChange={this.handleSortChange}
+        />
 
-        <Row className="g-3">
-          {this.state.books.map((book) => (
-            <Col xs={12} sm={6} md={4} lg={3} key={book.asin}>
-              <Card className="h-100">
-                <Card.Img
-                  variant="top"
-                  src={book.img}
-                  style={{ height: '350px', objectFit: 'cover' }}
-                />
-                <Card.Body>
-                  <Card.Title className="fs-6">{book.title}</Card.Title>
-                  <Card.Text>{book.price} €</Card.Text>
-                </Card.Body>
-              </Card>
-            </Col>
-          ))}
-        </Row>
+        <p className="text-muted">{books.length} libri trovati</p>
+
+        {books.length === 0 ? (
+          <p className="text-center my-5">Nessun libro corrisponde alla ricerca.</p>
+        ) : (
+          <Row className="g-3">
+            {books.map((book) => (
+              <SingleBook key={book.asin} book={book} />
+            ))}
+          </Row>
+        )}
       </Container>
     )
   }

@@ -1,8 +1,8 @@
-const Welcome = () => {
+const Welcome = (props) => {
   return (
-    <div className="text-center my-4">
-      <h1>Benvenuti in EpiBooks!</h1>
-      <p className="text-muted">Il negozio di libri fantasy</p>
+    <div className="bg-light text-center py-5 mb-4 rounded">
+      <h1>{props.title}</h1>
+      <p className="text-muted mb-0">{props.subtitle}</p>
     </div>
   )
 }

@@ -7,7 +7,7 @@ function App() {
   return (
     <>
       <MyNav />
-      <Welcome />
+      <Welcome title="Benvenuti in EpiBooks!" subtitle="Il catalogo dei libri fantasy" />
       <AllTheBooks />
       <MyFooter />
     </>
