@@ -1,14 +1,16 @@
 import { Component } from 'react'
-import { Container, Row } from 'react-bootstrap'
+import { Container, Row, Col } from 'react-bootstrap' // Col
 import fantasy from '../Data/fantasy.json'
 import SingleBook from './SingleBook'
 import FilterBar from './FilterBar'
+import CommentArea from './CommentArea' // Importazione del componente CommentArea
 
 class AllTheBooks extends Component {
   state = {
     searchQuery: '',
     maxPrice: 'all',
     sortBy: 'none',
+    selectedBook: null, // l'asin del libro selezionato
   }
 
   handleSearchChange = (value) => {
@@ -21,6 +23,11 @@ class AllTheBooks extends Component {
 
   handleSortChange = (value) => {
     this.setState({ sortBy: value })
+  }
+
+  // Passi  a ogni SingleBook
+  handleSelectBook = (asin) => {
+    this.setState({ selectedAsin: asin })
   }
 
   getVisibleBooks = () => {
@@ -48,31 +55,48 @@ class AllTheBooks extends Component {
     return result
   }
 
-  render() {
+   render() {
     const books = this.getVisibleBooks()
 
     return (
       <Container>
-        <FilterBar
-          searchQuery={this.state.searchQuery}
-          maxPrice={this.state.maxPrice}
-          sortBy={this.state.sortBy}
-          onSearchChange={this.handleSearchChange}
-          onPriceChange={this.handlePriceChange}
-          onSortChange={this.handleSortChange}
-        />
+        <Row>
+          {/* COLONNA SINISTRA: filtri + libri */}
+          <Col md={8}>
+            <FilterBar
+              searchQuery={this.state.searchQuery}
+              maxPrice={this.state.maxPrice}
+              sortBy={this.state.sortBy}
+              onSearchChange={this.handleSearchChange}
+              onPriceChange={this.handlePriceChange}
+              onSortChange={this.handleSortChange}
+            />
 
-        <p className="text-muted">{books.length} libri trovati</p>
+            <p className="text-muted">{books.length} libri trovati</p>
 
-        {books.length === 0 ? (
-          <p className="text-center my-5">Nessun libro corrisponde alla ricerca.</p>
-        ) : (
-          <Row className="g-3">
-            {books.map((book) => (
-              <SingleBook key={book.asin} book={book} />
-            ))}
-          </Row>
-        )}
+            {books.length === 0 ? (
+              <p className="text-center my-5">Nessun libro corrisponde alla ricerca.</p>
+            ) : (
+              <Row className="g-3">
+                {books.map((book) => (
+                  <SingleBook
+                    key={book.asin}
+                    book={book}
+                    selected={book.asin === this.state.selectedAsin} // 👈
+                    onSelect={this.handleSelectBook}                 // 👈
+                  />
+                ))}
+              </Row>
+            )}
+          </Col>
+
+          {/* COLONNA DESTRA: recensioni, SEMPRE visibile */}
+          <Col md={4}>
+            <div className="sticky-top pt-3">
+              <CommentArea asin={this.state.selectedAsin} />
+            </div>
+          </Col>
+        </Row>
       </Container>
     )
   }

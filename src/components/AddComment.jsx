@@ -11,6 +11,14 @@ class AddComment extends Component {
     errorMessage: '',
   }
 
+
+  // componentDidUpdate per resettare lo stato del form quando cambia l'asin del libro selezionato
+    componentDidUpdate(prevProps) {
+    if (prevProps.asin !== this.props.asin) {
+      this.setState({ comment: '', rate: '1', success: false, errorMessage: '' })
+    }
+  }
+
   handleSubmit = async (e) => {
     e.preventDefault()
     this.setState({ isSending: true, success: false, errorMessage: '' })
