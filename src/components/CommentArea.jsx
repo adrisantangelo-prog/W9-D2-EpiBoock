@@ -1,103 +1,82 @@
-import { Component } from "react";
-import { COMMENTS_URL, authHeaders } from "../config";
-import AddComment from "./AddComment";
-import CommentList from "./CommentList";
-import Loading from "./Loading";
-import ErrorAlert from "./ErrorAlert";
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { COMMENTS_URL, authHeaders } from '../config'
+import AddComment from './AddComment'
+import CommentList from './CommentList'
+import Loading from './Loading'
+import ErrorAlert from './ErrorAlert'
 
-class CommentArea extends Component {
-  state = {
-    comments: [],
-    isLoading: false, // al'inizio nessun libro è selezionato
-    errorMessage: "",
-  };
+const CommentArea = ({ asin }) => {
+  const [comments, setComments] = useState([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
-  componentDidMount() {
-    if (this.props.asin) this.fetchComments(); // aggiunto  if (this.props.asin)
-  }
+  // tiene sempre l'asin più recente, per scartare risposte arrivate in ritardo
+  const currentAsin = useRef(asin)
+  currentAsin.current = asin
 
-  // Nuovo
-  componentDidUpdate(prevProps) {
-    if (prevProps.asin !== this.props.asin && this.props.asin) {
-      this.fetchComments();
-    }
-  }
-
-  fetchComments = async () => {
-    const asin = this.props.asin;
-    this.setState({ isLoading: true, errorMessage: "" });
+  const fetchComments = useCallback(async () => {
+    setIsLoading(true)
+    setErrorMessage('')
 
     try {
-      const response = await fetch(COMMENTS_URL + asin, {
-        headers: authHeaders(),
-      });
+      const response = await fetch(COMMENTS_URL + asin, { headers: authHeaders() })
 
       if (response.status === 401) {
-        throw new Error("Token non valido o scaduto: controlla il file .env");
+        throw new Error('Token non valido o scaduto: controlla il file .env')
       }
       if (!response.ok) {
-        throw new Error("Impossibile caricare le recensioni");
+        throw new Error('Impossibile caricare le recensioni')
       }
 
-      const data = await response.json();
+      const data = await response.json()
 
-      //se nel frattempo l'utente ha cliccato un altro libero, ignora la risposta
-      if (asin !== this.props.asin) return;
+      // nel frattempo l'utente ha cliccato un altro libro: ignora
+      if (asin !== currentAsin.current) return
 
-      this.setState({ comments: data, isLoading: false });
+      setComments(data)
     } catch (error) {
-      this.setState({ errorMessage: error.message, isLoading: false });
+      setErrorMessage(error.message)
+    } finally {
+      setIsLoading(false)
     }
-  };
+  }, [asin])
 
-  handleDelete = async (commentId) => {
+  // ex componentDidMount + componentDidUpdate
+  useEffect(() => {
+    if (asin) fetchComments()
+  }, [asin, fetchComments])
+
+  const handleDelete = async (commentId) => {
     try {
       const response = await fetch(COMMENTS_URL + commentId, {
-        method: "DELETE",
+        method: 'DELETE',
         headers: authHeaders(),
-      });
+      })
 
       if (!response.ok) {
-        throw new Error("Non è stato possibile eliminare la recensione");
+        throw new Error('Non è stato possibile eliminare la recensione')
       }
 
-      this.fetchComments();
+      fetchComments()
     } catch (error) {
-      this.setState({ errorMessage: error.message });
+      setErrorMessage(error.message)
     }
-  };
-
-  render() {
-    // nessun libro selezionato: messaggio al posto del form
-    if (!this.props.asin) {
-      return (
-        <p className="text-muted">
-          Seleziona un libro per vederne le recensioni.
-        </p>
-      );
-    }
-
-    return (
-      <div>
-        {this.state.isLoading && <Loading />}
-        {this.state.errorMessage && (
-          <ErrorAlert message={this.state.errorMessage} />
-        )}
-
-        <AddComment
-          asin={this.props.asin}
-          onCommentAdded={this.fetchComments}
-        />
-
-        {!this.state.isLoading && (
-          <CommentList
-            comments={this.state.comments}
-            onDelete={this.handleDelete}
-          />
-        )}
-      </div>
-    );
   }
+
+  if (!asin) {
+    return <p className="text-muted">Seleziona un libro per vederne le recensioni.</p>
+  }
+
+  return (
+    <div>
+      {isLoading && <Loading />}
+      {errorMessage && <ErrorAlert message={errorMessage} />}
+
+      <AddComment asin={asin} onCommentAdded={fetchComments} />
+
+      {!isLoading && <CommentList comments={comments} onDelete={handleDelete} />}
+    </div>
+  )
 }
 
-export default CommentArea;
+export default CommentArea
